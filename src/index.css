@@ -1,0 +1,256 @@
+@import '@fontsource/gloock/latin-400.css';
+@import '@fontsource-variable/hanken-grotesk/index.css';
+@import 'tailwindcss';
+
+/*
+  Memorix tokens. The world is the post: laid paper, navy ink, oxblood wax.
+  Type scale: 17px base, ratio 1.25.
+*/
+@theme {
+  --color-paper: #e6e9e2;
+  --color-paper-deep: #d8ddd3;
+  --color-card: #fafaf6;
+  --color-ink: #1c2742;
+  --color-ink-soft: #4d5672;
+  --color-ink-faint: #7d849a;
+  --color-rule: #c3c9bd;
+  --color-wax: #8a1c2c;
+  --color-wax-deep: #5e0f1b;
+  --color-wax-light: #f3e3e2;
+
+  --font-display: 'Gloock', 'Times New Roman', serif;
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+
+  --text-step--1: 0.875rem;
+  --text-step-0: 1.0625rem;
+  --text-step-1: 1.328rem;
+  --text-step-2: 1.66rem;
+  --text-step-3: 2.075rem;
+  --text-step-4: 2.594rem;
+  --text-step-5: 3.242rem;
+  --text-step-6: 4.053rem;
+
+  --shadow-letter: 0 1px 0 rgb(28 39 66 / 0.06), 0 12px 28px -14px rgb(28 39 66 / 0.35);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--text-step-0);
+    line-height: 1.55;
+    /* Laid-paper texture: faint horizontal chain lines. */
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent 0 3px,
+      rgb(28 39 66 / 0.018) 3px 4px
+    );
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-wax);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--color-wax-light);
+    color: var(--color-wax-deep);
+  }
+}
+
+@layer components {
+  .wrap {
+    width: min(100% - 2.5rem, 72rem);
+    margin-inline: auto;
+  }
+  .measure {
+    max-width: 34rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+    cursor: pointer;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-wax {
+    background: var(--color-wax);
+    color: #fff;
+    box-shadow: inset 0 -2px 0 var(--color-wax-deep);
+  }
+  .btn-wax:hover:not(:disabled) {
+    background: var(--color-wax-deep);
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-card);
+  }
+  .btn-ink:hover:not(:disabled) {
+    background: #2a3758;
+  }
+  .btn-line {
+    border: 1.5px solid var(--color-ink);
+    color: var(--color-ink);
+    background: transparent;
+  }
+  .btn-line:hover:not(:disabled) {
+    background: var(--color-card);
+  }
+  .btn-quiet {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: 2px;
+    color: var(--color-ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    font-weight: 500;
+  }
+  .btn-quiet:hover {
+    color: var(--color-ink);
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .field-label {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .field-hint {
+    color: var(--color-ink-soft);
+    font-size: var(--text-step--1);
+  }
+  .input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--color-card);
+    border: 1.5px solid var(--color-rule);
+    border-radius: 6px;
+    color: var(--color-ink);
+    font: inherit;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px rgb(28 39 66 / 0.12);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-wax);
+  }
+
+  /* A sheet of writing paper: ruled lines that move with the text. */
+  .ruled {
+    --line: 2rem;
+    line-height: var(--line);
+    background-color: var(--color-card);
+    background-image: linear-gradient(transparent calc(var(--line) - 1px), #d6dbe6 calc(var(--line) - 1px));
+    background-size: 100% var(--line);
+    background-attachment: local;
+    /* Offset the rules by the top padding so each one sits under a line of text. */
+    background-position: 0 calc(var(--line) * 0.5 - 0.2rem);
+    padding: calc(var(--line) * 0.5) 1.1rem;
+  }
+
+  .sheet {
+    background: var(--color-card);
+    border-radius: 4px;
+    box-shadow: var(--shadow-letter);
+  }
+
+  .error-text {
+    color: var(--color-wax);
+    font-weight: 500;
+  }
+}
+
+/* The single orchestrated moment: a seal pressed into wax. */
+@keyframes press-seal {
+  0% {
+    transform: translateY(-28px) scale(1.35) rotate(-14deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(0.94) rotate(2deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.03) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes fold-letter {
+  0% {
+    transform: perspective(900px) rotateX(0);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(900px) rotateX(-82deg) translateY(30px);
+    opacity: 0;
+  }
+}
+.animate-press {
+  animation: press-seal 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.animate-fold {
+  transform-origin: top center;
+  animation: fold-letter 450ms ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-press,
+  .animate-fold {
+    animation: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-break {
+    break-inside: avoid;
+  }
+}

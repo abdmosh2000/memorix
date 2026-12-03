@@ -1,0 +1,7 @@
+project_id = "memorix"
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.open-letters]
+verify_jwt = false
