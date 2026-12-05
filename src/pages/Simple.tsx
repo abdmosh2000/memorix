@@ -19,7 +19,7 @@ export function Privacy() {
       <div className="mt-8 grid gap-5 text-ink-soft">
         <p>
           <strong className="text-ink">What we keep.</strong> For couples: your email address and the
-          details you add to your wedding page. For guests: the name, letter and optional photo you seal.
+          details you add to your wedding page. For guests: the name, letter and any photo, voice message or video you seal.
           We don’t ask guests for an email address.
         </p>
         <p>

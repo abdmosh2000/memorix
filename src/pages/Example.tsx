@@ -15,7 +15,7 @@ function exampleEvent(): PublicEvent {
     guest_note:
       'Thank you for being here. Tell us something we’ll want to remember a year from now. We won’t read it until then, promise.',
     cover_path: null,
-    photos_enabled: true,
+    media_enabled: true,
     accepting: true,
   };
 }

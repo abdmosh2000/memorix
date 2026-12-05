@@ -26,7 +26,7 @@ export const PLANS = [
     priceNote: 'once, per wedding',
     features: [
       'Unlimited letters',
-      'Guests can add a photo',
+      'Photos, voice messages and videos',
       'QR table card to print',
       'Email on opening day',
     ],

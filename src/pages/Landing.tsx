@@ -15,11 +15,11 @@ const STEPS = [
   },
   {
     title: 'Guests write, and it’s sealed',
-    body: 'Each letter is sealed the moment it’s sent. You can see how many are waiting, never what they say.',
+    body: 'Each letter, voice message or video is sealed the moment it’s sent. You see how many are waiting, never what they say.',
   },
   {
     title: 'Open them on your anniversary',
-    body: 'We email you that morning. Read them together, then print them for the shelf.',
+    body: 'We email you that morning. Read and listen together, print the letters and download every recording.',
   },
 ];
 
@@ -35,6 +35,10 @@ const FAQ = [
   {
     q: 'Can we change the opening date?',
     a: 'Yes. Before any letters arrive you can set any date after the wedding. Once a letter is sealed, the date can only move later, never earlier.',
+  },
+  {
+    q: 'Can guests leave a voice message or video?',
+    a: 'Yes, on Keepsake. They record it right on the page: up to a minute of voice or 30 seconds of video. Nothing to install, and you can download every one after opening.',
   },
   {
     q: 'What if a letter goes too far?',
@@ -65,8 +69,9 @@ export function Landing() {
             Your guests write tonight. You read it on your first anniversary.
           </h1>
           <p className="measure mt-6 text-step-1 leading-snug text-ink-soft">
-            Put a QR card on every table. Guests write you a letter from their phone and it’s sealed
-            straight away. Nobody can read them, not even you, until the morning you choose.
+            Put a QR card on every table. Guests leave you a letter, a voice message or a short video
+            from their phone, and it’s sealed straight away. Nobody can open them, not even you, until
+            the morning you choose.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link to={startHref} className="btn btn-wax">

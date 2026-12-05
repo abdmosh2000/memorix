@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import type { PublicEvent } from '../lib/api';
 import { coverUrl, friendlyError } from '../lib/api';
 import { formatLong, isOpen, parseDateOnly } from '../lib/dates';
+import type { MediaAttachment } from '../lib/media';
+import { Attachment } from './Attachment';
 import { Envelope } from './Envelope';
 import { Postmark } from './Postmark';
 import { ErrorNotice } from './Status';
@@ -9,7 +11,7 @@ import { ErrorNotice } from './Status';
 export interface LetterDraft {
   guestName: string;
   body: string;
-  photo: File | null;
+  media: MediaAttachment | null;
 }
 
 interface GuestBookProps {
@@ -26,7 +28,7 @@ const MAX_LETTER = 5000;
 export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookProps) {
   const [guestName, setGuestName] = useState('');
   const [body, setBody] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [media, setMedia] = useState<MediaAttachment | null>(null);
   const [phase, setPhase] = useState<'writing' | 'sealing' | 'folding' | 'sealed'>('writing');
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -37,7 +39,7 @@ export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookPro
   const opened = isOpen(event.opens_at, new Date(now));
   const weddingPassed = parseDateOnly(event.event_date).getTime() <= now;
   const nameMissing = guestName.trim().length === 0;
-  const bodyMissing = body.trim().length === 0;
+  const bodyMissing = body.trim().length === 0 && !media;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -46,7 +48,7 @@ export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookPro
     if (nameMissing || bodyMissing) return;
     setPhase('sealing');
     try {
-      await onSeal({ guestName: guestName.trim(), body: body.trim(), photo });
+      await onSeal({ guestName: guestName.trim(), body: body.trim(), media });
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion) {
         setPhase('sealed');
@@ -64,7 +66,7 @@ export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookPro
   function writeAnother() {
     setGuestName('');
     setBody('');
-    setPhoto(null);
+    setMedia(null);
     setTouched(false);
     setPhase('writing');
   }
@@ -139,12 +141,18 @@ export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookPro
                 />
                 <span id="letter-help" className={touched && bodyMissing ? 'error-text text-step--1' : 'field-hint'}>
                   {touched && bodyMissing
-                    ? 'Write a few words before sealing.'
+                    ? event.media_enabled
+                      ? 'Write a few words, or add a photo, voice message or video below.'
+                      : 'Write a few words before sealing.'
                     : 'What do you hope for them? What should they remember about today?'}
                 </span>
               </label>
 
-              <label className="field mt-6">
+              {event.media_enabled && (
+                <Attachment value={media} onChange={setMedia} disabled={phase !== 'writing'} />
+              )}
+
+              <label className="field mt-8">
                 <span className="field-label">Signed</span>
                 <input
                   className="input"
@@ -162,20 +170,6 @@ export function GuestBook({ event, onSeal, banner, coverOverride }: GuestBookPro
                   </span>
                 )}
               </label>
-
-              {event.photos_enabled && (
-                <label className="field mt-6">
-                  <span className="field-label">
-                    Add a photo <span className="font-normal text-ink-soft">(optional)</span>
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="text-step--1 file:mr-4 file:rounded-full file:border-[1.5px] file:border-ink file:bg-transparent file:px-4 file:py-2 file:font-semibold file:text-ink"
-                    onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-              )}
 
               {error && (
                 <div className="mt-6">

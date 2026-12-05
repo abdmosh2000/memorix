@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { Plan } from './plans';
+import { baseType, extensionFor, type MediaKind } from './media';
 
 export interface EventRow {
   id: string;
@@ -22,7 +23,7 @@ export interface PublicEvent {
   opens_at: string;
   guest_note: string | null;
   cover_path: string | null;
-  photos_enabled: boolean;
+  media_enabled: boolean;
   accepting: boolean;
 }
 
@@ -31,7 +32,9 @@ export interface Letter {
   event_id: string;
   guest_name: string;
   body: string;
-  photo_path: string | null;
+  media_path: string | null;
+  media_kind: MediaKind | null;
+  media_seconds: number | null;
   hidden: boolean;
   created_at: string;
 }
@@ -122,7 +125,7 @@ export async function sealedLetterCount(eventId: string): Promise<number> {
 export async function listLetters(eventId: string): Promise<Letter[]> {
   const { data, error } = await supabase
     .from('letters')
-    .select('id, event_id, guest_name, body, photo_path, hidden, created_at')
+    .select('id, event_id, guest_name, body, media_path, media_kind, media_seconds, hidden, created_at')
     .eq('event_id', eventId)
     .order('created_at', { ascending: true });
   if (error) throw error;
@@ -134,8 +137,8 @@ export async function setLetterHidden(id: string, hidden: boolean): Promise<void
   if (error) throw error;
 }
 
-/** Signed URLs for opened letter photos, keyed by storage path. */
-export async function letterPhotoUrls(paths: string[]): Promise<Record<string, string>> {
+/** Signed URLs for opened letter photos, voice and video, keyed by storage path. */
+export async function letterMediaUrls(paths: string[]): Promise<Record<string, string>> {
   if (paths.length === 0) return {};
   const { data, error } = await supabase.storage.from('letters').createSignedUrls(paths, 60 * 60);
   if (error) throw error;
@@ -153,11 +156,15 @@ export async function getPublicEvent(slug: string): Promise<PublicEvent | null> 
   return rows?.[0] ?? null;
 }
 
-export async function uploadLetterPhoto(eventId: string, photo: Blob): Promise<string> {
-  const path = `${eventId}/${crypto.randomUUID()}.jpg`;
+/** Uploads a guest's photo, voice message or video. Returns its storage path. */
+export async function uploadLetterMedia(eventId: string, file: Blob): Promise<string> {
+  const contentType = baseType(file.type) || 'application/octet-stream';
+  const path = `${eventId}/${crypto.randomUUID()}.${extensionFor(contentType)}`;
+  // Re-wrap so the upload carries the bare type ("audio/webm", not "audio/webm;codecs=opus").
+  const body = new Blob([file], { type: contentType });
   const { error } = await supabase.storage
     .from('letters')
-    .upload(path, photo, { contentType: 'image/jpeg', upsert: false });
+    .upload(path, body, { contentType, upsert: false, cacheControl: '31536000' });
   if (error) throw error;
   return path;
 }
@@ -166,13 +173,15 @@ export async function submitLetter(input: {
   slug: string;
   guestName: string;
   body: string;
-  photoPath: string | null;
+  media: { path: string; kind: MediaKind; seconds: number | null } | null;
 }): Promise<void> {
   const { error } = await supabase.rpc('submit_letter', {
     p_slug: input.slug,
     p_guest_name: input.guestName,
     p_body: input.body,
-    p_photo_path: input.photoPath,
+    p_media_path: input.media?.path ?? null,
+    p_media_kind: input.media?.kind ?? null,
+    p_media_seconds: input.media?.seconds != null ? Math.round(input.media.seconds * 10) / 10 : null,
   });
   if (error) throw error;
 }

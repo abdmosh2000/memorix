@@ -2,12 +2,13 @@
 
 Wedding guest letters, sealed until your anniversary.
 
-Couples make a page and print a QR table card. Guests scan it, write a letter on their phone and
-press **Seal**. Nobody can read the letters, the couple included, until the opening date the couple
+Couples make a page and print a QR table card. Guests scan it, write a letter on their phone (and on
+Keepsake, add a photo, a voice message or a short video) and press **Seal**. Nobody can read the letters, the couple included, until the opening date the couple
 chose. On that morning Memorix emails the couple and the letters open.
 
 - **Free:** up to 25 letters, text only
-- **Keepsake:** one payment per wedding (default £39), unlimited letters, guests can add a photo
+- **Keepsake:** one payment per wedding (default £39), unlimited letters, plus one photo, voice
+  message (up to 60s) or video (up to 30s) per letter, recorded right in the browser
 
 ## Stack
 
@@ -28,10 +29,11 @@ The rule lives in the database (`supabase/migrations/20261203000000_init.sql`), 
 - Once a letter exists, `opens_at` can only move later (trigger).
 - `plan` can't be changed by users (column grants). Only the Stripe webhook, using the service
   role, sets it to `keepsake`, and only after Stripe confirms the payment.
-- Photos live in a private bucket. Guests can upload only to Keepsake events that haven't opened;
-  couples can read them only after opening.
+- Photos, voice and video live in a private bucket (50 MB per file). Guests can upload only to
+  Keepsake events that haven't opened; couples can read them only after opening. Voice and video
+  lengths are checked again in `submit_letter()`.
 
-`supabase/tests/sealing_test.sql` checks 24 of these rules against a real Postgres.
+`supabase/tests/sealing_test.sql` checks 30 of these rules against a real Postgres.
 
 ## Run it locally
 
@@ -55,11 +57,12 @@ npm run test:db    # migration + sealing tests (needs psql/createdb pointed at a
 ### 1. Supabase
 
 1. Create a project at supabase.com.
-2. Install the Supabase CLI, then:
+2. Apply every file in `supabase/migrations/` **in filename order**, either with the CLI:
    ```bash
-   supabase link --project-ref YOUR_REF
-   supabase db push
+   npx supabase link --project-ref YOUR_REF
+   npx supabase db push
    ```
+   or by pasting each file into the SQL Editor and running it.
 3. **Authentication → URL configuration:** set Site URL to `https://memorix.fun` and add
    `https://memorix.fun/**` to redirect URLs.
 4. **Authentication → SMTP:** use Resend's SMTP so sign-in emails aren't rate-limited.
@@ -128,6 +131,13 @@ supabase/
   functions/       create-checkout, stripe-webhook, open-letters
   tests/           Sealing tests against a local Postgres
 ```
+
+## Storage and cost
+
+A 30-second video recorded on the page is about 10 MB; a one-minute voice message about 1 MB. A
+wedding with 100 guests where a third leave a video uses roughly 0.4 GB. The Supabase free plan has
+1 GB of storage in total, so move to Supabase Pro (100 GB included) before selling Keepsake to real
+couples.
 
 ## Known limits
 

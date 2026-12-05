@@ -9,5 +9,7 @@ createdb "$DB"
 trap 'dropdb --if-exists "$DB"' EXIT
 
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/supabase_stubs.sql
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/migrations/20261203000000_init.sql
+for migration in supabase/migrations/*.sql; do
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$migration"
+done
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/sealing_test.sql >/dev/null

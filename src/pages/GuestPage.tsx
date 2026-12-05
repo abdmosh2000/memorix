@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getPublicEvent, submitLetter, uploadLetterPhoto, friendlyError, type PublicEvent } from '../lib/api';
+import { getPublicEvent, submitLetter, uploadLetterMedia, friendlyError, type PublicEvent } from '../lib/api';
+import { MAX_UPLOAD_BYTES, type MediaKind } from '../lib/media';
 import { shrinkImage } from '../lib/image';
 import { GuestBook, type LetterDraft } from '../components/GuestBook';
 import { ErrorNotice, Loading } from '../components/Status';
@@ -25,12 +26,14 @@ export function GuestPage() {
 
   async function seal(draft: LetterDraft) {
     if (!event) return;
-    let photoPath: string | null = null;
-    if (draft.photo && event.photos_enabled) {
-      const small = await shrinkImage(draft.photo);
-      photoPath = await uploadLetterPhoto(event.id, small);
+    let media: { path: string; kind: MediaKind; seconds: number | null } | null = null;
+    if (draft.media && event.media_enabled) {
+      const { kind, seconds } = draft.media;
+      const file = kind === 'photo' ? await shrinkImage(draft.media.blob) : draft.media.blob;
+      if (file.size > MAX_UPLOAD_BYTES) throw new Error('That file is too large to send. Try a shorter recording.');
+      media = { path: await uploadLetterMedia(event.id, file), kind, seconds };
     }
-    await submitLetter({ slug: event.slug, guestName: draft.guestName, body: draft.body, photoPath });
+    await submitLetter({ slug: event.slug, guestName: draft.guestName, body: draft.body, media });
   }
 
   if (error) {

@@ -53,7 +53,7 @@ do $$
 declare r record;
 begin
   select * into r from public.get_public_event('Sara-And-Omar');
-  if r.couple_names <> 'Sara & Omar' or not r.accepting or r.photos_enabled then
+  if r.couple_names <> 'Sara & Omar' or not r.accepting or r.media_enabled then
     raise exception 'FAIL - public event shape wrong: %', r;
   end if;
   raise notice 'ok  - guests can see the public event page';
@@ -68,8 +68,12 @@ select pg_temp.expect_error(
      select id, 'x', 'y' from public.get_public_event('sara-and-omar')$q$,
   'guests cannot insert letters directly');
 select pg_temp.expect_error(
-  $q$select public.submit_letter('sara-and-omar', 'Cousin', 'hi', 'whatever/photo.jpg')$q$,
-  'free events reject photos');
+  $q$select public.submit_letter('sara-and-omar', 'Cousin', 'hi',
+       (select id::text || '/v.webm' from public.get_public_event('sara-and-omar')), 'voice', 10)$q$,
+  'free events reject voice, video and photos');
+select pg_temp.expect_error(
+  $q$select public.submit_letter('sara-and-omar', 'Cousin', '   ')$q$,
+  'an empty letter with no attachment is rejected');
 select pg_temp.expect_error(
   $q$select public.submit_letter('sara-and-omar', '   ', 'hi')$q$,
   'blank guest name is rejected');
@@ -135,7 +139,10 @@ end $$;
 -- ---------------------------------------------------------------- webhook upgrades
 reset role;
 set role service_role;
+insert into public.payments (stripe_session_id, event_id, amount_total, currency)
+select 'cs_test_1', id, 3900, 'gbp' from public.events where slug = 'sara-and-omar';
 update public.events set plan = 'keepsake' where slug = 'sara-and-omar';
+do $$ begin raise notice 'ok  - webhook role can record payments and upgrade events'; end $$;
 
 reset role;
 set role anon;
@@ -143,11 +150,36 @@ select set_config('request.jwt.claim.sub', '', false);
 insert into storage.objects (bucket_id, name)
 select 'letters', id::text || '/photo.jpg' from public.get_public_event('sara-and-omar');
 select public.submit_letter('sara-and-omar', 'Guest 26', 'Now unlimited, with a photo',
-  (select id::text || '/photo.jpg' from public.get_public_event('sara-and-omar')));
-do $$ begin raise notice 'ok  - keepsake events accept photos and go past 25'; end $$;
+  (select id::text || '/photo.jpg' from public.get_public_event('sara-and-omar')), 'photo');
+select public.submit_letter('sara-and-omar', 'Uncle Sami', '',
+  (select id::text || '/voice.webm' from public.get_public_event('sara-and-omar')), 'voice', 58.4);
+select public.submit_letter('sara-and-omar', 'Dina', 'Watch this!',
+  (select id::text || '/clip.mp4' from public.get_public_event('sara-and-omar')), 'video', 29.9);
+do $$ begin raise notice 'ok  - keepsake events accept photo, voice and video and go past 25'; end $$;
+do $$ begin
+  if (select media_enabled from public.get_public_event('sara-and-omar')) is not true then
+    raise exception 'FAIL - keepsake should report media_enabled';
+  end if;
+end $$;
 select pg_temp.expect_error(
-  $q$select public.submit_letter('sara-and-omar', 'Sneaky', 'hi', 'other-event/photo.jpg')$q$,
-  'photo path must belong to this event');
+  $q$select public.submit_letter('sara-and-omar', 'Sneaky', 'hi', 'other-event/photo.jpg', 'photo')$q$,
+  'attachment path must belong to this event');
+select pg_temp.expect_error(
+  $q$select public.submit_letter('sara-and-omar', 'Long', '',
+       (select id::text || '/long.webm' from public.get_public_event('sara-and-omar')), 'voice', 95)$q$,
+  'voice messages over 60 seconds are rejected');
+select pg_temp.expect_error(
+  $q$select public.submit_letter('sara-and-omar', 'Long', '',
+       (select id::text || '/long.mp4' from public.get_public_event('sara-and-omar')), 'video', 45)$q$,
+  'videos over 30 seconds are rejected');
+select pg_temp.expect_error(
+  $q$select public.submit_letter('sara-and-omar', 'Odd', 'hi',
+       (select id::text || '/x.bin' from public.get_public_event('sara-and-omar')), 'hologram')$q$,
+  'unknown attachment kinds are rejected');
+select pg_temp.expect_error(
+  $q$select public.submit_letter('sara-and-omar', 'Odd', 'hi',
+       (select id::text || '/x.jpg' from public.get_public_event('sara-and-omar')))$q$,
+  'an attachment needs a kind');
 
 -- ---------------------------------------------------------------- opening day
 reset role;
@@ -161,10 +193,13 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 do $$
 begin
-  if (select count(*) from public.letters) <> 26 then
+  if (select count(*) from public.letters) <> 28 then
     raise exception 'FAIL - couple cannot read opened letters';
   end if;
-  raise notice 'ok  - couple reads all 26 letters once opened';
+  if (select count(*) from public.letters where media_kind in ('voice', 'video')) <> 2 then
+    raise exception 'FAIL - voice and video letters missing';
+  end if;
+  raise notice 'ok  - couple reads all 28 letters, including voice and video, once opened';
 end $$;
 do $$
 begin

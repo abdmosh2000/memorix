@@ -2,7 +2,7 @@
  * Shrinks a photo in the browser before upload: max 1800px on the long edge, JPEG.
  * Phone photos are often 5-12 MB; this keeps uploads quick on wedding venue wifi.
  */
-export async function shrinkImage(file: File, maxEdge = 1800, quality = 0.85): Promise<Blob> {
+export async function shrinkImage(file: Blob, maxEdge = 1800, quality = 0.85): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file');
 
   const bitmap = await createImageBitmap(file);
